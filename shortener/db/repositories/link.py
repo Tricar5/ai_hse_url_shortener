@@ -51,7 +51,10 @@ class LinkRepository(BaseRepository[LinkModel, LinkCreate, Link]):
         async with self.session_factory() as db:
             stmt = (
                 update(self.model)
-                .where(self.model.alias == alias)
+                .where(
+                    self.model.alias == alias
+                    and self.model.expires_at > datetime.datetime.now()
+                )
                 .values(
                     click_count=self.model.click_count + 1,
                 )

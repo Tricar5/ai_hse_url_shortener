@@ -79,9 +79,13 @@ class LinkFilter(BaseModel):
         default=None,
         description='Точное совпадение alias',
     )
-    url_endswith: str | None = Query(
+    url__endswith: str | None = Query(
         default=None,
         description='URL заканчивается на суффикс',
+    )
+    url__contains: str | None = Query(
+        default=None,
+        description='URL содержит',
     )
     expires_at__lte: datetime.datetime | None = Query(
         default=None,
@@ -122,6 +126,13 @@ class LinkFilter(BaseModel):
         default=0,
         ge=0,
     )
+
+    @field_validator('url__contains', 'url__endswith', mode='after')
+    @classmethod
+    def validate_min_length(cls, value: str | None) -> str | None:
+        if value is not None and len(value) < 3:
+            raise ValueError('Строка должна содержать как минимум 3 символа')
+        return value
 
     @model_validator(mode='after')
     def validate_only_expired(self) -> 'LinkFilter':

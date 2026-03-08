@@ -2,12 +2,10 @@ from typing import Annotated
 
 from fastapi import (
     APIRouter,
-    BackgroundTasks,
     Depends,
     Query,
     status,
 )
-from fastapi.responses import RedirectResponse
 
 from shortener.di import di
 from shortener.domain.links.schemas import Link
@@ -18,17 +16,19 @@ from shortener.domain.schemas.links import (
     ShortenResponse,
     ShortenUrlUpdateRequest,
 )
-from shortener.services.link_cache_service import LinkCacheService
 from shortener.services.link_service import LinkService
 
 
-router = APIRouter(prefix='/links', tags=['links'])
+router = APIRouter(
+    prefix='/links',
+)
 
 
 @router.post(
     '/shorten',
     response_model=ShortenResponse,
     status_code=status.HTTP_201_CREATED,
+    tags=['Links'],
 )
 async def shorten_link(
     new_link: LinkCreateRequest,
@@ -39,9 +39,10 @@ async def shorten_link(
 
 
 @router.get(
-    '/list',
+    '/search',
     response_model=ShortenLinksResponse,
     status_code=status.HTTP_200_OK,
+    tags=['Links'],
 )
 async def get_links(
     filters: Annotated[LinkFilter, Query()],
@@ -55,6 +56,7 @@ async def get_links(
     '/{alias}/stats',
     response_model=ShortenLinksResponse,
     status_code=status.HTTP_200_OK,
+    tags=['Links'],
 )
 async def get_link_stats(
     alias: str,
@@ -64,22 +66,11 @@ async def get_link_stats(
     return ShortenLinksResponse(links=links)
 
 
-@router.get('/{alias}')
-async def redirect_link(
-    alias: str,
-    background_tasks: BackgroundTasks,
-    link_cache: LinkCacheService = Depends(lambda: di.get(LinkCacheService)),
-    service: LinkService = Depends(lambda: di.get(LinkService)),
-) -> RedirectResponse:
-    url = await link_cache.get_url(alias)
-    if url is None:
-        link = await service.get_url(alias)
-        url = link.url
-    background_tasks.add_task(service.increment_click, alias)
-    return RedirectResponse(url=url, status_code=status.HTTP_302_FOUND)
-
-
-@router.delete('/{alias}', status_code=status.HTTP_204_NO_CONTENT)
+@router.delete(
+    '/{alias}',
+    status_code=status.HTTP_204_NO_CONTENT,
+    tags=['Links'],
+)
 async def delete_link(
     alias: str,
     service: LinkService = Depends(lambda: di.get(LinkService)),
@@ -87,7 +78,11 @@ async def delete_link(
     await service.delete_link(alias)
 
 
-@router.put('/{alias}', response_model=Link)
+@router.put(
+    '/{alias}',
+    response_model=Link,
+    tags=['Links'],
+)
 async def update_link(
     alias: str,
     link_update: ShortenUrlUpdateRequest,

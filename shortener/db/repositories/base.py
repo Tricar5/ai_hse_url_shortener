@@ -164,7 +164,7 @@ class BaseRepository(Generic[ModelType, CreateSchemaType, SchemaType]):
                 stmt = stmt.where(db_attr.ilike(f'{attr_value}%'))
             case 'startswith':
                 stmt = stmt.where(db_attr.ilike(f'%{attr_value}'))
-            case 'like':
+            case 'contains':
                 stmt = stmt.where(db_attr.ilike(f'%{attr_value}%'))
             case _:
                 stmt = stmt
