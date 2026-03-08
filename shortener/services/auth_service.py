@@ -7,11 +7,11 @@ from jose import (
     jwt,
 )
 
-from service.domain.auth.token import (
+from shortener.domain.auth.token import (
     AdminUsers,
     TokenPayload,
 )
-from service.settings import AuthConfig
+from shortener.settings import AuthConfig
 
 
 logger = getLogger(__name__)

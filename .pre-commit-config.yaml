@@ -11,7 +11,7 @@ repos:
     hooks:
       - id: black
         name: black
-        entry: black ./service --config pyproject.toml
+        entry: black ./shortener --config pyproject.toml
         language: system
         types: [ python ]
         pass_filenames: true
@@ -23,7 +23,7 @@ repos:
         language: system
         types: [ python ]
         pass_filenames: true
-        files: ./service/.+\.py$
+        files: ./shortener/.+\.py$
   - repo: local
     hooks:
       - id: flake8-tests
@@ -41,4 +41,4 @@ repos:
         language: system
         types: [ python ]
         pass_filenames: true
-        files: service/.+\.py$
+        files: shortener/.+\.py$

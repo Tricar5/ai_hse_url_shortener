@@ -2,28 +2,43 @@ import datetime
 
 from pydantic import (
     BaseModel,
-    HttpUrl,
+    ConfigDict,
+    Field,
 )
+
+from shortener.db.models.link import LinkModel
+from shortener.settings import settings
 
 
 class LinkCreate(BaseModel):
-    short_code: str
-    original_url: str
-    expires_at: datetime.datetime | None = None
+    alias: str = Field(
+        description='Alias для ссылки',
+        examples=['pretty_link'],
+    )
+    url: str = Field(
+        description='Кодируемый URL для сокращателя ссылок',
+        examples=['https://google.com'],
+    )
+    expires_at: datetime.datetime = Field(
+        description='Время прекращения действия ссылки',
+        default_factory=lambda: datetime.datetime.now()
+        + datetime.timedelta(days=settings.biz.default_expires_days),
+    )
 
 
 class LinkUpdate(BaseModel):
-    original_url: str | None = None
-    short_code: str | None = None
+    url: str | None = None
+    alias: str | None = None
+    expires_at: datetime.datetime | None = None
 
 
-class Link(BaseModel):
-    model_config = {'from_attributes': True}
+class Link(LinkCreate):
+    model_config = ConfigDict(from_attributes=True)
 
     id: int
-    short_code: str
-    original_url: str
     click_count: int
     created_at: datetime.datetime
-    last_used_at: datetime.datetime | None
-    expires_at: datetime.datetime | None
+    updated_at: datetime.datetime
+
+    def to_model(self) -> LinkModel:
+        return LinkModel(**self.model_dump())

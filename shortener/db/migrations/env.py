@@ -13,9 +13,9 @@ PATH = pathlib.Path().resolve().parent.parent
 
 sys.path.append(str(PATH))
 
-from service.db.models.base import Base
-from service.db.models.search import SearchHistoryModel
-from service.settings import settings
+from shortener.db.models.base import Base
+from shortener.db.models.link import LinkModel
+from shortener.settings import settings
 
 
 # this is the Alembic Config object, which provides

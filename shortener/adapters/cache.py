@@ -1,6 +1,6 @@
 import logging
 
-import redis.asyncio as aioredis
+from redis import asyncio as aioredis
 
 from shortener.settings import RedisConfig
 
@@ -23,7 +23,12 @@ class RedisCache:
             logger.exception('Redis GET failed for key=%s', key)
             return None
 
-    async def set(self, key: str, value: str, ttl: int | None = None) -> None:
+    async def set(
+        self,
+        key: str,
+        value: str,  # noqa: WPS110
+        ttl: int | None = None,
+    ) -> None:
         try:
             await self._client.set(key, value, ex=ttl or self._ttl)
         except Exception:

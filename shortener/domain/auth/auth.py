@@ -11,7 +11,6 @@ from fastapi.security import (
     HTTPAuthorizationCredentials,
     HTTPBearer,
 )
-
 from service.di import di
 from service.domain.auth.token import AuthContext
 from service.domain.auth.user import (

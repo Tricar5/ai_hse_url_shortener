@@ -9,7 +9,8 @@ from fastapi.exceptions import (
 )
 from fastapi.responses import ORJSONResponse
 
-from service.domain.internal.errors.schemas import ErrorMessage
+from shortener.domain.internal.errors.exc import ServiceException
+from shortener.domain.internal.errors.schemas import ErrorMessage
 
 
 def error_response(
@@ -39,12 +40,23 @@ async def validation_exception_handler(
     )
 
 
-async def model_exception_handler(
+async def service_exception_handler(
+    request: Request,
+    exc: ServiceException,
+) -> ORJSONResponse:
+    """Перехватчик общих ошибок"""
+    return error_response(
+        status_code=exc.status_code,
+        errors=[ErrorMessage(message=str(exc.message))],
+    )
+
+
+async def general_exception_handler(
     request: Request,
     exc: Exception,
 ) -> ORJSONResponse:
     """Перехватчик общих ошибок"""
     return error_response(
-        status_code=status.HTTP_403_FORBIDDEN,
+        status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
         errors=[ErrorMessage(message=str(exc))],
     )

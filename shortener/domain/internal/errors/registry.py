@@ -15,8 +15,10 @@ from pydantic import (
     Field,
 )
 
-from service.domain.internal.errors.handlers import (
-    model_exception_handler,
+from shortener.domain.internal.errors.exc import ServiceException
+from shortener.domain.internal.errors.handlers import (
+    general_exception_handler,
+    service_exception_handler,
     validation_exception_handler,
 )
 
@@ -30,8 +32,8 @@ class ServiceExceptionHandler(BaseModel):
 
 DEFAULT_EXCEPTION_HANDLERS = (
     ServiceExceptionHandler(
-        exc=Exception,
-        exc_handler=model_exception_handler,
+        exc=ServiceException,
+        exc_handler=service_exception_handler,
     ),
     ServiceExceptionHandler(
         exc=RequestValidationError,
@@ -40,5 +42,9 @@ DEFAULT_EXCEPTION_HANDLERS = (
     ServiceExceptionHandler(
         exc=ResponseValidationError,
         exc_handler=validation_exception_handler,
+    ),
+    ServiceExceptionHandler(
+        exc=Exception,
+        exc_handler=general_exception_handler,
     ),
 )

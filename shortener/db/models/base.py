@@ -40,9 +40,16 @@ class Base(DeclarativeBase):
     )
     created_at: Mapped[datetime.datetime] = mapped_column(
         TIMESTAMP(timezone=True),
-        server_default=func.now(),  # pylint: disable=E1102
+        server_default=func.now(),
         nullable=False,
         doc='Date and time of create (type TIMESTAMP)',
+    )
+    updated_at: Mapped[datetime.datetime] = mapped_column(
+        TIMESTAMP(timezone=True),
+        server_default=func.now(),
+        onupdate=func.now(),
+        nullable=False,
+        doc='Date and time of update (type TIMESTAMP)',
     )
 
     def __repr__(self) -> str:

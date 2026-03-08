@@ -1,7 +1,7 @@
 from dishka import (
     Provider,
     Scope,
-    make_async_container,
+    make_container,
     provide,
 )
 
@@ -10,6 +10,7 @@ from shortener.db.connections.base import Connector
 from shortener.db.connections.postgres import Postgres
 from shortener.db.repositories.link import LinkRepository
 from shortener.domain.internal.metrics.instrumentator import MetricsInstrumentator
+from shortener.services.link_cache_service import LinkCacheService
 from shortener.services.link_service import LinkService
 from shortener.settings import (
     AppSettings,
@@ -36,12 +37,18 @@ class AppProvider(Provider):
         return RedisCache(settings.redis)
 
     @provide(scope=Scope.APP)
+    def get_link_cache_service(self, cache: RedisCache) -> LinkCacheService:
+        return LinkCacheService(cache)
+
+    @provide(scope=Scope.APP)
     def get_link_repo(self, conn: Connector) -> LinkRepository:
         return LinkRepository(conn)
 
     @provide(scope=Scope.APP)
-    def get_link_service(self, repo: LinkRepository, cache: RedisCache) -> LinkService:
-        return LinkService(repo, cache)
+    def get_link_service(
+        self, repo: LinkRepository, link_cache: LinkCacheService
+    ) -> LinkService:
+        return LinkService(repo, link_cache)
 
 
-di = make_async_container(AppProvider())
+di = make_container(AppProvider())

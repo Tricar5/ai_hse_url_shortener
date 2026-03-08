@@ -5,7 +5,7 @@ from fastapi.responses import ORJSONResponse
 from shortener.di import di
 from shortener.domain.internal.errors.registry import DEFAULT_EXCEPTION_HANDLERS
 from shortener.domain.internal.metrics.instrumentator import MetricsInstrumentator
-from shortener.entrypoints.routes.api import api_router
+from shortener.entrypoints.routes.router import api_router
 from shortener.settings import (
     AppSettings,
     get_settings,

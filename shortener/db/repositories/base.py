@@ -7,16 +7,17 @@ from typing import (
     TypeVar,
 )
 
-from fastapi.encoders import jsonable_encoder
 from pydantic import (
     BaseModel,
     ValidationError,
 )
-from sqlalchemy import select
-from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy import (
+    Select,
+    select,
+)
 
-from service.db.connections.base import Connector
-from service.db.models.base import Base
+from shortener.db.connections.base import Connector
+from shortener.db.models.base import Base
 
 
 ModelType = TypeVar('ModelType', bound=Base)
@@ -30,8 +31,8 @@ class BaseRepository(Generic[ModelType, CreateSchemaType, SchemaType]):
     """Base CRUD Class to work with Generics"""
 
     model: type[ModelType]
-    input_entity_schema: Type[CreateSchemaType]
-    entity_schema: Type[SchemaType]
+    input_schema: Type[CreateSchemaType]
+    schema: Type[SchemaType]
 
     def __init__(self, conn: Connector) -> None:
         """Repository object with default methods to CRUD."""
@@ -39,8 +40,7 @@ class BaseRepository(Generic[ModelType, CreateSchemaType, SchemaType]):
 
     async def create(self, *, obj_in: CreateSchemaType) -> SchemaType:
         async with self.session_factory() as db:
-            obj_in_data = jsonable_encoder(obj_in)
-            db_obj = self.model(**obj_in_data)
+            db_obj = self.model(**obj_in.model_dump())
 
             db.add(db_obj)
             await db.commit()
@@ -62,17 +62,7 @@ class BaseRepository(Generic[ModelType, CreateSchemaType, SchemaType]):
         **kwargs: Any,
     ) -> list[SchemaType]:
         async with self.session_factory() as db:
-            stmt = select(self.model)
-
-            for attr_name, attr_value in kwargs.items():
-                if getattr(self.model, attr_name) is not None:
-                    stmt = stmt.where(getattr(self.model, attr_name) == attr_value)
-
-            if offset is not None:
-                stmt = stmt.offset(offset)
-            if limit is not None:
-                stmt = stmt.limit(limit)
-
+            stmt = self._build_query(offset, limit, **kwargs)
             stmt.order_by(self.model.created_at.desc())
             res = await db.execute(stmt)
             db_objects = res.scalars().all()
@@ -81,27 +71,28 @@ class BaseRepository(Generic[ModelType, CreateSchemaType, SchemaType]):
 
     async def update(
         self,
-        db: AsyncSession,
-        *,
-        db_obj: ModelType,
+        obj_id: int,
         obj_in: SchemaType | dict[str, Any],
-    ) -> ModelType:
-        obj_data = jsonable_encoder(db_obj)
+    ) -> SchemaType:
+
         if isinstance(obj_in, dict):
             update_data = obj_in
         else:
-            update_data = obj_in.model_dump(exclude_unset=True)
-        for field in obj_data:
-            if field in update_data:
-                setattr(db_obj, field, update_data[field])
+            update_data = obj_in.model_dump(exclude_none=True)
+
         async with self.session_factory() as db:
-            db.add(db_obj)
+            stmt = select(self.model).filter(self.model.id == obj_id)
+            res = await db.execute(stmt)
+            db_obj = res.scalar()
+            for field in update_data:
+                if hasattr(db_obj, field):
+                    setattr(db_obj, field, update_data[field])
             await db.commit()
             await db.refresh(db_obj)
 
-        return db_obj
+        return self._record_to_entity(record=db_obj)  # type: ignore
 
-    async def remove(self, *, obj_id: int) -> ModelType | None:
+    async def remove(self, *, obj_id: int) -> SchemaType | None:
         async with self.session_factory() as db:
             stmt = select(self.model).filter(self.model.id == obj_id)
             res = await db.execute(stmt)
@@ -113,11 +104,11 @@ class BaseRepository(Generic[ModelType, CreateSchemaType, SchemaType]):
             await db.delete(db_obj)
             await db.commit()
 
-        return db_obj
+        return self._record_to_entity(db_obj)
 
     def _record_to_entity(self, record: ModelType) -> Optional[SchemaType]:
         try:
-            return self.entity_schema.model_validate(record)
+            return self.schema.model_validate(record)
         except ValidationError as exc:
             logger.error(
                 '[%s] Occured %s, Failed to validate record: %s',
@@ -126,3 +117,56 @@ class BaseRepository(Generic[ModelType, CreateSchemaType, SchemaType]):
                 str(record),
             )
         return None
+
+    def _build_query(
+        self,
+        offset: Optional[int] = None,
+        limit: Optional[int] = None,
+        **kwargs: Any,
+    ) -> Select[Any]:
+        stmt = select(self.model)
+
+        for attr_name, attr_value in kwargs.items():
+            if hasattr(self.model, attr_name):
+                stmt = stmt.where(getattr(self.model, attr_name) == attr_value)
+            elif '__' in attr_name:
+                field_name, condition = attr_name.split('__')
+                stmt = self._add_complex_condition(
+                    stmt, field_name, condition, attr_value
+                )
+
+        if offset is not None:
+            stmt = stmt.offset(offset)
+
+        if limit is not None:
+            stmt = stmt.limit(limit)
+
+        return stmt
+
+    def _add_complex_condition(
+        self,
+        stmt: Select[Any],
+        attr_name: str,
+        condition: str,
+        attr_value: Any,
+    ) -> Select[Any]:
+        db_attr = getattr(self.model, attr_name)
+        match condition:  # noqa: WPS242
+            case 'gte':
+                stmt = stmt.where(db_attr >= attr_value)
+            case 'gt':
+                stmt = stmt.where(db_attr > attr_value)
+            case 'lte':
+                stmt = stmt.where(db_attr <= attr_value)
+            case 'lt':
+                stmt = stmt.where(db_attr <= attr_value)
+            case 'endswith':
+                stmt = stmt.where(db_attr.ilike(f'{attr_value}%'))
+            case 'startswith':
+                stmt = stmt.where(db_attr.ilike(f'%{attr_value}'))
+            case 'like':
+                stmt = stmt.where(db_attr.ilike(f'%{attr_value}%'))
+            case _:
+                stmt = stmt
+
+        return stmt

@@ -1,5 +1,4 @@
 from prometheus_client import Histogram
-
 from service.settings import settings
 
 

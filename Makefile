@@ -16,12 +16,13 @@ env:
 
 dev.install:
 	poetry install --with dev
+
 lint:
-	@isort ./service/ ./tests/  --settings-file ./setup.cfg
-	@black ./service/ ./tests/ --config pyproject.toml
-	@flake8 --config ./setup.cfg ./service/
+	@isort ./shortener/ ./tests/  --settings-file ./setup.cfg
+	@black ./shortener/ ./tests/ --config pyproject.toml
+	@flake8 --config ./setup.cfg ./shortener/
 	@flake8 --config ./flake8.tests.ini ./tests/
-	@mypy ./service/ --ignore-missing-imports --config-file setup.cfg
+	@mypy ./shortener/ --ignore-missing-imports --config-file setup.cfg
 
 
 
@@ -45,4 +46,4 @@ db.rollback:
 
 
 run:
-	python -m service
+	python -m shortener
