@@ -1,7 +1,7 @@
 from contextvars import ContextVar
 from typing import Optional
 
-from service.domain.auth.token import AuthContext
+from shortener.domain.auth.token import AuthContext
 
 
 CTX_AUTH_USER: ContextVar[AuthContext] = ContextVar('auth_user')

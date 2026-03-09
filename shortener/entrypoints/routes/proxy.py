@@ -7,8 +7,8 @@ from starlette import status
 from starlette.responses import RedirectResponse
 
 from shortener.di import di
-from shortener.services.link_cache_service import LinkCacheService
-from shortener.services.link_service import LinkService
+from shortener.services.link import LinkService
+from shortener.services.link_cache import LinkCacheService
 
 
 proxy_router = APIRouter(

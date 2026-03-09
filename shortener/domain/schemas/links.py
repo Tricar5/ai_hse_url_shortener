@@ -33,6 +33,7 @@ class LinkCreateRequest(BaseModel):
         default_factory=lambda: datetime.datetime.now()
         + datetime.timedelta(days=settings.biz.default_expires_days),
     )
+    user_id: Optional[int] = Field(default=None, exclude=True)
 
     @field_validator('expires_at', mode='after')
     def validate_expires_at(cls, expires_at: datetime.datetime) -> datetime.datetime:
@@ -44,7 +45,8 @@ class LinkCreateRequest(BaseModel):
         return expires_at
 
     def to_entity(self) -> LinkCreate:
-        return LinkCreate(**self.model_dump(exclude_none=True))
+        data = self.model_dump(exclude_none=True)
+        return LinkCreate(**data, user_id=self.user_id)
 
 
 class ShortenUrlUpdateRequest(BaseModel):

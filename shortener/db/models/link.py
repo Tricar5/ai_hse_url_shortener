@@ -1,14 +1,19 @@
+# flake8: noqa: F821
 import datetime
+from typing import TYPE_CHECKING
 
 from sqlalchemy import (
     TIMESTAMP,
     BigInteger,
+    ForeignKey,
+    Integer,
     String,
     Text,
 )
 from sqlalchemy.orm import (
     Mapped,
     mapped_column,
+    relationship,
 )
 
 from shortener.db.models.base import Base
@@ -33,6 +38,12 @@ class LinkModel(Base):
         index=True,
         nullable=False,
     )
+    user_id: Mapped[int | None] = mapped_column(
+        Integer,
+        ForeignKey('users.id', ondelete='SET NULL'),
+        nullable=True,
+        index=True,
+    )
     click_count: Mapped[int] = mapped_column(
         BigInteger,
         default=0,
@@ -44,4 +55,9 @@ class LinkModel(Base):
         index=True,
         insert_default=datetime.datetime.now()
         + datetime.timedelta(days=settings.biz.default_expires_days),
+    )
+
+    user: Mapped['UserModel | None'] = relationship(  # type: ignore
+        'UserModel',
+        back_populates='links',
     )

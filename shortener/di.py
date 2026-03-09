@@ -15,9 +15,11 @@ from punq import (
 from shortener.adapters.cache import RedisCache
 from shortener.db.connections.postgres import Postgres
 from shortener.db.repositories.link import LinkRepository
+from shortener.db.repositories.user import UserRepository
 from shortener.domain.internal.metrics.instrumentator import MetricsInstrumentator
-from shortener.services.link_cache_service import LinkCacheService
-from shortener.services.link_service import LinkService
+from shortener.services.link import LinkService
+from shortener.services.link_cache import LinkCacheService
+from shortener.services.user import AuthService
 from shortener.settings import (
     AppSettings,
     get_settings,
@@ -39,7 +41,7 @@ class DI:
         )
         self._register_infrastructure(settings)
         self._register_repos()
-        self._register_services()
+        self._register_services(settings)
         return self
 
     def override(
@@ -62,6 +64,7 @@ class DI:
             instance=MetricsInstrumentator(),
             scope=Scope.singleton,
         )
+        # AuthService регистрируется после repos — см. _register_services
         self._container.register(
             Postgres,
             factory=lambda: Postgres(settings.db),
@@ -78,8 +81,20 @@ class DI:
             LinkRepository,
             scope=Scope.singleton,
         )
+        self._container.register(
+            UserRepository,
+            scope=Scope.singleton,
+        )
 
-    def _register_services(self) -> None:
+    def _register_services(self, settings: AppSettings) -> None:
+        self._container.register(
+            AuthService,
+            factory=lambda: AuthService(
+                settings.auth,
+                self._container.resolve(UserRepository),
+            ),
+            scope=Scope.singleton,
+        )
         self._container.register(
             LinkCacheService,
             scope=Scope.singleton,

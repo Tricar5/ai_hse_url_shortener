@@ -15,6 +15,7 @@ sys.path.append(str(PATH))
 
 from shortener.db.models.base import Base
 from shortener.db.models.link import LinkModel
+from shortener.db.models.user import UserModel
 from shortener.settings import settings
 
 

@@ -36,7 +36,7 @@ test:
 
 
 dc.local:
-	docker compose up -d redis db
+	docker compose up -d redis postgres
 
 dc.up:
 	docker compose up -d

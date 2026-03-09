@@ -24,6 +24,10 @@ class LinkCreate(BaseModel):
         default_factory=lambda: datetime.datetime.now()
         + datetime.timedelta(days=settings.biz.default_expires_days),
     )
+    user_id: int | None = Field(
+        default=None,
+        description='ID пользователя, создавшего ссылку',
+    )
 
 
 class LinkUpdate(BaseModel):

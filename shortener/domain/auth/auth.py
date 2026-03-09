@@ -18,7 +18,7 @@ from shortener.domain.auth.user import (
     CTX_AUTH_USER,
     set_token_context,
 )
-from shortener.services.auth_service import AuthService
+from shortener.services.user import AuthService
 
 
 AUTH_HEADER = HTTPBearer(scheme_name='Bearer', auto_error=False)
@@ -26,18 +26,16 @@ AUTH_HEADER = HTTPBearer(scheme_name='Bearer', auto_error=False)
 
 def check_auth(
     request: Request,
-    http_credentials: Annotated[  # noqa: WPS320
+    http_credentials: Annotated[
         Optional[HTTPAuthorizationCredentials],
         Depends(AUTH_HEADER),
     ],
     auth_service: Annotated[AuthService, Depends(lambda: di.resolve(AuthService))],
-) -> AuthContext:
-    try:
-        token_context = CTX_AUTH_USER.get()
-    except LookupError:
-        token_context = None
-
+) -> Optional[AuthContext]:
     token = http_credentials.credentials if http_credentials else None
+    if token is None:
+        return None
+
     payload = auth_service.validate_token(token)
     token_context = AuthContext(payload=payload)
     token_context.is_admin = auth_service.is_admin(payload)
