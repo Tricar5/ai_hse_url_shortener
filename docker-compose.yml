@@ -28,7 +28,11 @@ services:
       context: .
       args:
         name: shortener
-    entrypoint: [ "sh", "-c", "cd /app/shortener/db && poetry run alembic upgrade head && cd /app && poetry run python -m shortener" ]
+    entrypoint: [
+      "sh",
+      "-c",
+      "cd /app/shortener/db && poetry run alembic upgrade head && cd /app && poetry run python -m shortener",
+    ]
     restart: unless-stopped
     networks: [ url_shortener_net ]
     ports: [ "8000:8000" ]
