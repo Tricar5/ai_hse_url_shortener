@@ -14,7 +14,6 @@ class RedisCache:
             config.redis_dsn,
             decode_responses=True,
         )
-        self._ttl = config.redis_ttl
 
     async def get(self, key: str) -> str | None:
         try:
@@ -27,10 +26,10 @@ class RedisCache:
         self,
         key: str,
         value: str,  # noqa: WPS110
-        ttl: int | None = None,
+        ttl: int,
     ) -> None:
         try:
-            await self._client.set(key, value, ex=ttl or self._ttl)
+            await self._client.set(key, value, ex=ttl)
         except Exception:
             logger.exception('Redis SET failed for key=%s', key)
 

@@ -71,12 +71,6 @@ class LinkService:
     async def increment_click(self, alias: str) -> None:
         await self._repo.increment_click(alias)
 
-    async def search_link(self, alias: str) -> list[Link]:
-        links = await self._repo.get_by_filters(alias=alias)
-        if not links:
-            raise LinkNotFoundException(alias)
-        return links
-
     async def delete_link(self, alias: str, caller_id: int | None = None) -> None:
         link = await self._repo.get_by_alias(alias)
         if link is None:

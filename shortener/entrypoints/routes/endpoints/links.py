@@ -8,7 +8,6 @@ from fastapi import (
     APIRouter,
     Depends,
     HTTPException,
-    Query,
     status,
 )
 
@@ -19,8 +18,6 @@ from shortener.domain.auth.token import AuthContext
 from shortener.domain.links.schemas import Link
 from shortener.domain.schemas.links import (
     LinkCreateRequest,
-    LinkFilter,
-    ShortenLinksResponse,
     ShortenResponse,
     ShortenUrlUpdateRequest,
 )
@@ -77,34 +74,6 @@ async def shorten_link(
     create_link.user_id = caller_id
     link = await service.create_link(create_link)
     return ShortenResponse(**link.model_dump())
-
-
-@router.get(
-    '/search',
-    response_model=ShortenLinksResponse,
-    status_code=status.HTTP_200_OK,
-    tags=['Links'],
-)
-async def get_links(
-    filters: Annotated[LinkFilter, Query()],
-    service: LinkService = Depends(di.provide(LinkService)),
-) -> ShortenLinksResponse:
-    links = await service.get_links(filters)
-    return ShortenLinksResponse(links=links)
-
-
-@router.get(
-    '/{alias}/stats',
-    response_model=ShortenLinksResponse,
-    status_code=status.HTTP_200_OK,
-    tags=['Links'],
-)
-async def get_link_stats(
-    alias: str,
-    service: LinkService = Depends(di.provide(LinkService)),
-) -> ShortenLinksResponse:
-    links = await service.search_link(alias=alias)
-    return ShortenLinksResponse(links=links)
 
 
 @router.delete(
