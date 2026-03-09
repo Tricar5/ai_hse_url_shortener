@@ -25,7 +25,6 @@ stat_router = APIRouter(
     '/search',
     response_model=ShortenLinksResponse,
     status_code=status.HTTP_200_OK,
-    tags=['Links'],
 )
 async def get_links(
     filters: Annotated[LinkFilter, Query()],
@@ -39,7 +38,6 @@ async def get_links(
     '/{alias}/stats',
     response_model=ShortenLinksResponse,
     status_code=status.HTTP_200_OK,
-    tags=['Links'],
 )
 async def get_link_stats(
     alias: str,

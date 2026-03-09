@@ -14,6 +14,7 @@ from fastapi import (
 from shortener.db.repositories.user import UserRepository
 from shortener.di import di
 from shortener.domain.auth.auth import check_auth
+from shortener.domain.auth.schemas import User
 from shortener.domain.auth.token import AuthContext
 from shortener.domain.links.schemas import Link
 from shortener.domain.schemas.links import (
@@ -27,37 +28,27 @@ from shortener.services.link import LinkService
 router = APIRouter(prefix='/links')
 
 
-async def _resolve_user_id(
-    auth_context: Optional[AuthContext],
-    user_repo: UserRepository,
-) -> Optional[int]:
+async def _resolve_user_context(
+    auth_context: Annotated[Optional[AuthContext], Depends(check_auth)],
+    user_repo: UserRepository = Depends(di.provide(UserRepository)),
+) -> Optional[User]:
     if auth_context is None:
         return None
     user = await user_repo.get_by_username(auth_context.payload.user)
-    return user.id if user else None
+    if user is None:
+        return None
+    return user
 
 
-async def _optional_caller(
-    auth_context: Annotated[Optional[AuthContext], Depends(check_auth)],
-    user_repo: UserRepository = Depends(di.provide(UserRepository)),
-) -> Optional[int]:
-    return await _resolve_user_id(auth_context, user_repo)
-
-
-async def _required_caller(
-    auth_context: Annotated[Optional[AuthContext], Depends(check_auth)],
-    user_repo: UserRepository = Depends(di.provide(UserRepository)),
-) -> int:
-    if auth_context is None:
+async def _require_user(
+    user: Annotated[Optional[User], Depends(_resolve_user_context)],
+) -> User:
+    if user is None:
         raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED, detail='Unauthorized'
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail='Unauthorized',
         )
-    user_id = await _resolve_user_id(auth_context, user_repo)
-    if user_id is None:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED, detail='Unauthorized'
-        )
-    return user_id
+    return user
 
 
 @router.post(
@@ -68,11 +59,10 @@ async def _required_caller(
 )
 async def shorten_link(
     create_link: LinkCreateRequest,
-    caller_id: Annotated[Optional[int], Depends(_optional_caller)],
+    user: Annotated[Optional[User], Depends(_resolve_user_context)],
     service: LinkService = Depends(di.provide(LinkService)),
 ) -> ShortenResponse:
-    create_link.user_id = caller_id
-    link = await service.create_link(create_link)
+    link = await service.create_link(create_link, user)
     return ShortenResponse(**link.model_dump())
 
 
@@ -83,10 +73,10 @@ async def shorten_link(
 )
 async def delete_link(
     alias: str,
-    caller_id: Annotated[int, Depends(_required_caller)],
+    user: Annotated[User, Depends(_require_user)],
     service: LinkService = Depends(di.provide(LinkService)),
 ) -> None:
-    await service.delete_link(alias, caller_id=caller_id)
+    await service.delete_link(alias, user=user)
 
 
 @router.put(
@@ -97,7 +87,7 @@ async def delete_link(
 async def update_link(
     alias: str,
     link_update: ShortenUrlUpdateRequest,
-    caller_id: Annotated[int, Depends(_required_caller)],
+    user: Annotated[User, Depends(_require_user)],
     service: LinkService = Depends(di.provide(LinkService)),
 ) -> Link:
-    return await service.update_link(alias, link_update.to_entity(), caller_id=caller_id)
+    return await service.update_link(alias, link_update.to_entity(), user)

@@ -60,8 +60,8 @@ class BaseRepository(Generic[ModelType, CreateSchemaType, SchemaType]):
 
     async def get_by_filters(
         self,
-        offset: Optional[int] = None,
-        limit: Optional[int] = None,
+        offset: int = 0,
+        limit: int = 10,
         **kwargs: Any,
     ) -> list[SchemaType]:
         async with self.session_factory() as db:

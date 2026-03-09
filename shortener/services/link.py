@@ -1,10 +1,12 @@
 # flake8: noqa: WPS214
 import datetime
+from _ast import alias
 from typing import Optional
 
 from fastapi import status
 
 from shortener.db.repositories.link import LinkRepository
+from shortener.domain.auth.schemas import User
 from shortener.domain.internal.errors.exc import (
     ForbiddenException,
     LinkNotFoundException,
@@ -13,6 +15,10 @@ from shortener.domain.internal.errors.exc import (
 from shortener.domain.links.schemas import (
     Link,
     LinkUpdate,
+)
+from shortener.domain.links.strategies import (
+    AnonymousLinkCreateStrategy,
+    AuthenticatedLinkCreateStrategy,
 )
 from shortener.domain.links.utils import (
     generate_alias,
@@ -34,48 +40,72 @@ class LinkService:
         self._repo = repo
         self._cache = link_cache
 
-    async def create_link(self, create_link: LinkCreateRequest) -> Link:
-        if not create_link.alias:
-            create_link.alias = await self._generate_unique_code()
-        elif await self.get_actual_link_by_alias(create_link.alias) is not None:
+    async def create_link(
+        self,
+        request: LinkCreateRequest,
+        user: Optional[User] = None,
+    ) -> Link:
+        strategy = (
+            AuthenticatedLinkCreateStrategy()
+            if user is not None
+            else AnonymousLinkCreateStrategy()
+        )
+        request = strategy.build(request)
+
+        if not request.alias:
+            request.alias = await self._generate_unique_code()
+        links = await self.get_links(
+            LinkFilter(
+                alias=request.alias,
+                expires_at__gte=datetime.datetime.now(),
+                only_expired=False,
+            )
+        )
+        if links:
             raise ServiceException(
                 status_code=status.HTTP_400_BAD_REQUEST,
-                message=f"Alias '{create_link.alias}' is already taken",
+                message=f"Alias '{request.alias}' is already taken",
             )
 
-        link = await self._repo.create(obj_in=create_link.to_entity())
+        link = await self._repo.create(obj_in=request.to_entity(user))
         await self._cache.set_link(link)
         return link
 
-    async def get_actual_link_by_alias(self, alias: str) -> Optional[Link]:
+    async def get_links(self, filters: LinkFilter) -> list[Link]:
+        return await self._repo.get_by_filters(
+            **filters.model_dump(exclude_none=True),
+        )
+
+    async def get_link(self, alias: str) -> Link:
         actual_links = await self._repo.get_by_filters(
             alias=alias,
             expires_at__gte=datetime.datetime.now(),
+            only_expired=False,
         )
-        if not actual_links:
-            return None
-        return actual_links[0]
 
-    async def get_url(self, alias: str) -> Link:
-        link = await self.get_actual_link_by_alias(alias)
-        if not link:
+        if not actual_links:
             raise LinkNotFoundException(alias)
+        link = actual_links[0]
 
         if not is_expired(link):
             await self._cache.invalidate(alias)
-            raise LinkNotFoundException(alias)
 
         await self._cache.set_link(link)
+
         return link
 
     async def increment_click(self, alias: str) -> None:
         await self._repo.increment_click(alias)
 
-    async def delete_link(self, alias: str, caller_id: int | None = None) -> None:
+    async def delete_link(
+        self,
+        alias: str,
+        user: User,
+    ) -> None:
         link = await self._repo.get_by_alias(alias)
         if link is None:
             raise LinkNotFoundException(alias)
-        self._check_ownership(link, caller_id)
+        self._check_ownership(link, user)
         await self._repo.remove_by_alias(alias)
         await self._cache.invalidate(alias)
 
@@ -83,12 +113,12 @@ class LinkService:
         self,
         alias: str,
         update_link: LinkUpdate,
-        caller_id: int | None = None,
+        user: User,
     ) -> Link:
         link = await self._repo.get_by_alias(alias)
         if link is None:
             raise LinkNotFoundException(alias)
-        self._check_ownership(link, caller_id)
+        self._check_ownership(link, user)
 
         old_alias = link.alias
         link = await self._repo.update(
@@ -100,13 +130,12 @@ class LinkService:
         await self._cache.set_link(link)
         return link
 
-    async def get_links(self, filters: LinkFilter) -> list[Link]:
-        return await self._repo.get_by_filters(
-            **filters.model_dump(exclude_none=True),
-        )
-
-    def _check_ownership(self, link: Link, caller_id: int | None) -> None:
-        if link.user_id is not None and link.user_id != caller_id:
+    def _check_ownership(
+        self,
+        link: Link,
+        user: User,
+    ) -> None:
+        if link.user_id is not None and link.user_id != user.id:
             raise ForbiddenException()
 
     async def _generate_unique_code(self) -> str:

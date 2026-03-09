@@ -10,11 +10,13 @@ from pydantic import (
     model_validator,
 )
 
+from shortener.domain.auth.schemas import User
 from shortener.domain.links.schemas import (
     Link,
     LinkCreate,
     LinkUpdate,
 )
+from shortener.domain.links.utils import generate_biz_expires_at
 from shortener.settings import settings
 
 
@@ -33,20 +35,24 @@ class LinkCreateRequest(BaseModel):
         default_factory=lambda: datetime.datetime.now()
         + datetime.timedelta(days=settings.biz.default_expires_days),
     )
-    user_id: Optional[int] = Field(default=None, exclude=True)
 
     @field_validator('expires_at', mode='after')
     def validate_expires_at(cls, expires_at: datetime.datetime) -> datetime.datetime:
-        max_limit = datetime.datetime.now() + datetime.timedelta(
-            days=settings.biz.default_expires_days
-        )
+        max_limit = generate_biz_expires_at()
         if expires_at > max_limit:
             expires_at = max_limit
         return expires_at
 
-    def to_entity(self) -> LinkCreate:
-        data = self.model_dump(exclude_none=True)
-        return LinkCreate(**data, user_id=self.user_id)
+    def to_entity(self, user: Optional[User] = None) -> LinkCreate:
+        user_id = user.id if user else None
+        if not self.alias:
+            raise ValueError('Alias has not set')
+        return LinkCreate(
+            alias=self.alias,
+            url=self.url,
+            expires_at=self.expires_at or generate_biz_expires_at(),
+            user_id=user_id,
+        )
 
 
 class ShortenUrlUpdateRequest(BaseModel):

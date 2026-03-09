@@ -27,8 +27,7 @@ class LinkRepository(BaseRepository[LinkModel, LinkCreate, Link]):
     async def get_by_alias(self, alias: str) -> Optional[Link]:
         async with self.session_factory() as db:
             stmt = select(self.model).where(
-                self.model.alias == alias
-                and self.model.expires_at > datetime.datetime.now()
+                self.model.alias == alias, self.model.expires_at > datetime.datetime.now()
             )
             res = await db.execute(stmt)
             db_obj = res.scalar_one_or_none()
@@ -41,7 +40,10 @@ class LinkRepository(BaseRepository[LinkModel, LinkCreate, Link]):
             stmt = (
                 update(self.model)
                 .values({'expires_at': datetime.datetime.now()})
-                .where(self.model.alias == alias)
+                .where(
+                    self.model.alias == alias,
+                    self.model.expires_at > datetime.datetime.now(),
+                )
                 .returning(self.model.id)
             )
             res = await db.execute(stmt)
@@ -52,8 +54,8 @@ class LinkRepository(BaseRepository[LinkModel, LinkCreate, Link]):
             stmt = (
                 update(self.model)
                 .where(
-                    self.model.alias == alias
-                    and self.model.expires_at > datetime.datetime.now()
+                    self.model.alias == alias,
+                    self.model.expires_at >= datetime.datetime.now(),
                 )
                 .values(
                     click_count=self.model.click_count + 1,

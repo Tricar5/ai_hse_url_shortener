@@ -27,6 +27,7 @@ class Postgres(Connector):
         self.engine: AsyncEngine = create_async_engine(
             url=config.async_db_dsn,
             pool_pre_ping=True,
+            echo=True,
         )
         self.session_factory = async_sessionmaker(
             self.engine,
