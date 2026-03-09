@@ -1,4 +1,4 @@
-include: .env
+-include: .env
 
 .PHONY: research.install dev.install lint env run
 

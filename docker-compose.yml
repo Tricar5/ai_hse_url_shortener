@@ -42,6 +42,8 @@ services:
     environment:
       - DB_DSN=${DB_DSN}
       - REDIS_DSN=${REDIS_DSN}
+      - AUTH_PRIVATE_KEY=${AUTH_PRIVATE_KEY}
+      - AUTH_PUBLIC_KEY=${AUTH_PUBLIC_KEY}
 
 
 networks:
