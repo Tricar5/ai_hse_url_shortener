@@ -2,7 +2,7 @@ version: '3.9'
 
 name: url_shortener_service
 services:
-  db:
+  postgres:
     image: postgres:17-bookworm
     restart: unless-stopped
     environment:
@@ -11,12 +11,34 @@ services:
       - POSTGRES_DB=postgres
     ports: [ "5432:5432" ]
     networks: [ url_shortener_net ]
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U postgres" ]
+      interval: 5s
+      timeout: 5s
+      retries: 5
 
   redis:
     image: redis:7-alpine
     restart: unless-stopped
     ports: [ "6379:6379" ]
     networks: [ url_shortener_net ]
+
+  service:
+    build:
+      context: .
+      args:
+        name: shortener
+    entrypoint: [ "sh", "-c", "cd /app/shortener/db && poetry run alembic upgrade head && cd /app && poetry run python -m shortener" ]
+    restart: unless-stopped
+    networks: [ url_shortener_net ]
+    ports: [ "8000:8000" ]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      - DB_DSN=${DB_DSN}
+      - REDIS_DSN=${REDIS_DSN}
+
 
 networks:
   url_shortener_net:

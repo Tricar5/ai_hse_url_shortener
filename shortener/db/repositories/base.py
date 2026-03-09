@@ -16,7 +16,7 @@ from sqlalchemy import (
     select,
 )
 
-from shortener.db.connections.base import Connector
+from shortener.db.connections.postgres import Postgres
 from shortener.db.models.base import Base
 
 
@@ -34,7 +34,7 @@ class BaseRepository(Generic[ModelType, CreateSchemaType, SchemaType]):
     input_schema: Type[CreateSchemaType]
     schema: Type[SchemaType]
 
-    def __init__(self, conn: Connector) -> None:
+    def __init__(self, conn: Postgres) -> None:
         """Repository object with default methods to CRUD."""
         self.session_factory = conn.session
 
@@ -53,6 +53,9 @@ class BaseRepository(Generic[ModelType, CreateSchemaType, SchemaType]):
             stmt = select(self.model).filter(self.model.id == obj_id)
             res = await db.execute(stmt)
             db_obj = res.scalar()
+
+        if not db_obj:
+            return None
         return self._record_to_entity(db_obj)
 
     async def get_by_filters(

@@ -25,12 +25,29 @@ lint:
 	@mypy ./shortener/ --ignore-missing-imports --config-file setup.cfg
 
 
+.PHONY: test
+test:
+	@ENV=test pytest tests\
+		--cov-report=xml:coverage.xml\
+		--cov-report=html:coverage\
+		--cov-report=term-missing:skip-covered\
+		--cov=shortener
+
+
+
+dc.local:
+	docker compose up -d redis db
 
 dc.up:
 	docker compose up -d
 
+
 dc.down:
 	docker compose down
+
+
+dc.build:
+	docker build .
 
 
 # Migrations

@@ -1,24 +1,35 @@
 FROM python:3.12-slim AS base
 
-ENV POETRY_VERSION=2.2.1 \
+RUN apt-get update && apt-get install libglib2.0-0 libgl1 ffmpeg libsm6 libxext6  -y
+
+
+ENV PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PIP_NO_CACHE_DIR=on \
+    PIP_DISABLE_PIP_VERSION_CHECK=on \
+    POETRY_VERSION=2.2.1 \
     PYSETUP_PATH="/opt/pysetup" \
-    VENV_PATH="/opt/pysetup/.venv"
+    VENV_PATH="/opt/pysetup/.venv" \
+    LC_ALL=C.UTF-8 \
+    LANG=C.UTF-8
+
+ENV TMPDIR=/tmp
 
 WORKDIR /app
 
+RUN pip install --upgrade pip
+
+RUN pip install poetry==$POETRY_VERSION
+
 COPY poetry.lock pyproject.toml $PYSETUP_PATH/
 
-RUN pip3 install --no-cache-dir poetry==$POETRY_VERSION
+COPY Makefile pyproject.toml poetry.lock /app/
 
-RUN cd $PYSETUP_PATH  \
-    && poetry run pip install -U pip wheel \
-    && poetry install --without dev,research
+RUN poetry install --without dev
 
-COPY service /app/service
-COPY vs /app/vs
-COPY Makefile /app/
-COPY model /app/model
+COPY shortener /app/shortener
+
 
 FROM base AS prod
 
-ENTRYPOINT ["python", "-m", "run-api"]
+ENTRYPOINT ["poetry", "run", "python", "-m", "shortener"]

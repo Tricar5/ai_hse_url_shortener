@@ -10,14 +10,16 @@ from shortener.domain.internal.errors.exc import (
 )
 from shortener.domain.links.schemas import (
     Link,
-    LinkCreate,
     LinkUpdate,
 )
 from shortener.domain.links.utils import (
     generate_alias,
     is_expired,
 )
-from shortener.domain.schemas.links import LinkFilter
+from shortener.domain.schemas.links import (
+    LinkCreateRequest,
+    LinkFilter,
+)
 from shortener.services.link_cache_service import LinkCacheService
 
 
@@ -30,16 +32,16 @@ class LinkService:
         self._repo = repo
         self._cache = link_cache
 
-    async def create_link(self, new_link: LinkCreate) -> Link:
-        if not new_link.alias:
-            new_link.alias = await self._generate_unique_code()
-        elif await self.get_actual_link_by_alias(new_link.alias) is not None:
+    async def create_link(self, create_link: LinkCreateRequest) -> Link:
+        if not create_link.alias:
+            create_link.alias = await self._generate_unique_code()
+        elif await self.get_actual_link_by_alias(create_link.alias) is not None:
             raise ServiceException(
                 status_code=status.HTTP_400_BAD_REQUEST,
-                message=f"Alias '{new_link.alias}' is already taken",
+                message=f"Alias '{create_link.alias}' is already taken",
             )
 
-        link = await self._repo.create(obj_in=new_link)
+        link = await self._repo.create(obj_in=create_link.to_entity())
         await self._cache.set_link(link)
         return link
 

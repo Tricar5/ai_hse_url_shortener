@@ -31,10 +31,10 @@ router = APIRouter(
     tags=['Links'],
 )
 async def shorten_link(
-    new_link: LinkCreateRequest,
-    service: LinkService = Depends(lambda: di.get(LinkService)),
+    create_link: LinkCreateRequest,
+    service: LinkService = Depends(di.provide(LinkService)),
 ) -> ShortenResponse:
-    link = await service.create_link(new_link.to_entity())
+    link = await service.create_link(create_link)
     return ShortenResponse(**link.model_dump())
 
 
@@ -46,7 +46,7 @@ async def shorten_link(
 )
 async def get_links(
     filters: Annotated[LinkFilter, Query()],
-    service: LinkService = Depends(lambda: di.get(LinkService)),
+    service: LinkService = Depends(di.provide(LinkService)),
 ) -> ShortenLinksResponse:
     links = await service.get_links(filters)
     return ShortenLinksResponse(links=links)
@@ -60,7 +60,7 @@ async def get_links(
 )
 async def get_link_stats(
     alias: str,
-    service: LinkService = Depends(lambda: di.get(LinkService)),
+    service: LinkService = Depends(di.provide(LinkService)),
 ) -> ShortenLinksResponse:
     links = await service.get_stats(alias=alias)
     return ShortenLinksResponse(links=links)
@@ -73,7 +73,7 @@ async def get_link_stats(
 )
 async def delete_link(
     alias: str,
-    service: LinkService = Depends(lambda: di.get(LinkService)),
+    service: LinkService = Depends(di.provide(LinkService)),
 ) -> None:
     await service.delete_link(alias)
 
@@ -86,6 +86,6 @@ async def delete_link(
 async def update_link(
     alias: str,
     link_update: ShortenUrlUpdateRequest,
-    service: LinkService = Depends(lambda: di.get(LinkService)),
+    service: LinkService = Depends(di.provide(LinkService)),
 ) -> Link:
     return await service.update_link(alias, link_update.to_entity())

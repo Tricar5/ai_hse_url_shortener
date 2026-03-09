@@ -1,7 +1,10 @@
-from dishka.integrations.fastapi import setup_dishka
+from contextlib import asynccontextmanager
+from typing import AsyncGenerator
+
 from fastapi import FastAPI
 from fastapi.responses import ORJSONResponse
 
+from shortener.db.connections.postgres import Postgres
 from shortener.di import di
 from shortener.domain.internal.errors.registry import DEFAULT_EXCEPTION_HANDLERS
 from shortener.domain.internal.metrics.instrumentator import MetricsInstrumentator
@@ -15,6 +18,12 @@ from shortener.settings import (
 settings: AppSettings = get_settings()
 
 
+@asynccontextmanager
+async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
+    di.resolve(Postgres)
+    yield
+
+
 def create_app(app_settings: AppSettings) -> FastAPI:
     app = FastAPI(
         title=app_settings.app_name,
@@ -23,13 +32,12 @@ def create_app(app_settings: AppSettings) -> FastAPI:
     )
     app.include_router(api_router)
 
-    metrics = MetricsInstrumentator()
+    metrics = di.resolve(MetricsInstrumentator)
 
     for exc_handler in DEFAULT_EXCEPTION_HANDLERS:
         app.add_exception_handler(exc_handler.exc, exc_handler.exc_handler)
 
-    setup_dishka(di, app)
-    metrics.setup(app, app_settings.app_name)
+    metrics.setup(app=app, app_name=app_settings.app_name)
     return app
 
 

@@ -44,7 +44,6 @@ class BizConfig(_Settings):
 
 class AppSettings(_Settings):
     app_name: str = 'url_shortener'
-    auth: AuthConfig = Field(default_factory=AuthConfig)
     db: DbConfig = Field(default_factory=DbConfig)
     redis: RedisConfig = Field(default_factory=RedisConfig)
     biz: BizConfig = Field(default_factory=BizConfig)

@@ -23,8 +23,8 @@ proxy_router = APIRouter(
 async def redirect_link(
     alias: str,
     background_tasks: BackgroundTasks,
-    link_cache: LinkCacheService = Depends(lambda: di.get(LinkCacheService)),
-    service: LinkService = Depends(lambda: di.get(LinkService)),
+    link_cache: LinkCacheService = Depends(lambda: di.resolve(LinkCacheService)),
+    service: LinkService = Depends(lambda: di.resolve(LinkService)),
 ) -> RedirectResponse:
     url = await link_cache.get_url(alias)
     if url is None:

@@ -11,13 +11,14 @@ from fastapi.security import (
     HTTPAuthorizationCredentials,
     HTTPBearer,
 )
-from service.di import di
-from service.domain.auth.token import AuthContext
-from service.domain.auth.user import (
+
+from shortener.di import di
+from shortener.domain.auth.token import AuthContext
+from shortener.domain.auth.user import (
     CTX_AUTH_USER,
     set_token_context,
 )
-from service.services.auth_service import AuthService
+from shortener.services.auth_service import AuthService
 
 
 AUTH_HEADER = HTTPBearer(scheme_name='Bearer', auto_error=False)
@@ -29,7 +30,7 @@ def check_auth(
         Optional[HTTPAuthorizationCredentials],
         Depends(AUTH_HEADER),
     ],
-    auth_service: Annotated[AuthService, Depends(lambda: di.get(AuthService))],
+    auth_service: Annotated[AuthService, Depends(lambda: di.resolve(AuthService))],
 ) -> AuthContext:
     try:
         token_context = CTX_AUTH_USER.get()
