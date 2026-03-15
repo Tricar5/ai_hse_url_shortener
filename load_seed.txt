@@ -1,0 +1,68 @@
+
+         /\      Grafana   /‾‾/
+    /\  /  \     |\  __   /  /
+   /  \/    \    | |/ /  /   ‾‾\
+  /          \   |   (  |  (‾)  |
+ / __________ \  |_|\_\  \_____/
+
+
+     execution: local
+        script: tests/load/k6_load_test.js
+        output: -
+
+     scenarios: (100.00%) 2 scenarios, 20 max VUs, 5m0s max duration (incl. graceful stop):
+              * with_cache: Up to 20 looping VUs for 2m0s over 3 stages (gracefulRampDown: 30s, exec: redirectWithCache, gracefulStop: 30s)
+              * no_cache: Up to 20 looping VUs for 2m0s over 3 stages (gracefulRampDown: 30s, exec: redirectNoCache, startTime: 2m30s, gracefulStop: 30s)
+
+
+
+  █ THRESHOLDS
+
+    errors
+    ✓ 'rate<0.1' rate=0.00%
+
+    redirect_no_cache
+    ✓ 'p(95)<500' p(95)=59.31ms
+
+    redirect_with_cache
+    ✓ 'p(95)<200' p(95)=16.69ms
+
+
+  █ TOTAL RESULTS
+
+    checks_total.......: 66360   245.544332/s
+    checks_succeeded...: 100.00% 66360 out of 66360
+    checks_failed......: 0.00%   0 out of 66360
+
+    ✓ cache: redirect 302
+    ✓ cache: has location
+    ✓ no-cache: redirect 302
+    ✓ no-cache: has location
+
+    CUSTOM
+    errors.........................: 0.00%  0 out of 33180
+    redirect_no_cache..............: avg=12.2ms   min=1.72ms   med=5.04ms   max=230.72ms p(90)=33.05ms  p(95)=59.31ms
+    redirect_with_cache............: avg=4.42ms   min=643µs    med=2.65ms   max=72.88ms  p(90)=9.72ms   p(95)=16.69ms
+
+    HTTP
+    http_req_duration..............: avg=8.18ms   min=643µs    med=3.84ms   max=230.72ms p(90)=16.28ms  p(95)=33.75ms
+      { expected_response:true }...: avg=8.18ms   min=643µs    med=3.84ms   max=230.72ms p(90)=16.28ms  p(95)=33.75ms
+    http_req_failed................: 0.00%  0 out of 33183
+    http_reqs......................: 33183  122.783267/s
+
+    EXECUTION
+    iteration_duration.............: avg=108.55ms min=100.74ms med=104.19ms max=330.81ms p(90)=116.66ms p(95)=134.13ms
+    iterations.....................: 33180  122.772166/s
+    vus............................: 1      min=0          max=20
+    vus_max........................: 20     min=20         max=20
+
+    NETWORK
+    data_received..................: 4.2 MB 16 kB/s
+    data_sent......................: 3.8 MB 14 kB/s
+
+
+
+
+running (4m30.3s), 00/20 VUs, 33180 complete and 0 interrupted iterations
+with_cache ✓ [======================================] 00/20 VUs  2m0s
+no_cache   ✓ [======================================] 00/20 VUs  2m0s

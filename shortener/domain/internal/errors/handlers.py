@@ -31,7 +31,7 @@ async def validation_exception_handler(
     validation_errors = [
         ErrorMessage.from_pydantic_error(error) for error in exc.errors()
     ]
-    status_code = status.HTTP_422_UNPROCESSABLE_ENTITY
+    status_code = status.HTTP_422_UNPROCESSABLE_CONTENT
     if isinstance(exc, RequestValidationError):
         status_code = status.HTTP_400_BAD_REQUEST
     return error_response(
