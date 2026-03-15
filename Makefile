@@ -28,8 +28,8 @@ lint:
 .PHONY: test
 test:
 	@ENV=test pytest tests\
-		--cov-report=xml:coverage.xml\
-		--cov-report=html:coverage\
+		--cov-report markdown\
+		--cov-report xml:coverage.xml\
 		--cov-report=term-missing:skip-covered\
 		--cov=shortener
 
@@ -61,6 +61,12 @@ db.migrate:
 db.rollback:
 	cd shortener/db && alembic downgrade -1
 
+
+load.test:
+	@source .env.load && k6 run tests/load/k6_load_test.js
+
+db.seed:
+	python -m shortener.seed
 
 run:
 	python -m shortener

@@ -124,3 +124,65 @@ async def test_update_unauthorized(client: AsyncClient):
         json={'new_url': 'https://new.com'},
     )
     assert resp.status_code == 401
+
+
+async def test_shorten_empty_body(client: AsyncClient):
+    resp = await client.post('/links/shorten', content=b'{}')
+    assert resp.status_code == 400
+
+
+async def test_update_not_found(
+    client: AsyncClient,
+    mock_link_repo: AsyncMock,
+    mock_user_repo: AsyncMock,
+    auth_headers: dict,
+    test_user: User,
+):
+    mock_user_repo.get_by_username.return_value = test_user
+    mock_link_repo.get_by_alias.return_value = None
+
+    resp = await client.put(
+        '/links/nonexistent',
+        json={'new_url': 'https://new.com'},
+        headers=auth_headers,
+    )
+    assert resp.status_code == 404
+
+
+async def test_delete_other_users_link(
+    client: AsyncClient,
+    mock_link_repo: AsyncMock,
+    mock_user_repo: AsyncMock,
+    auth_headers: dict,
+    test_user: User,
+    test_link: Link,
+):
+    other_owner = test_link.model_copy(update={'user_id': 999})
+    mock_user_repo.get_by_username.return_value = test_user
+    mock_link_repo.get_by_alias.return_value = other_owner
+
+    resp = await client.delete(
+        f'/links/{test_link.alias}',
+        headers=auth_headers,
+    )
+    assert resp.status_code == 403
+
+
+async def test_update_other_users_link(
+    client: AsyncClient,
+    mock_link_repo: AsyncMock,
+    mock_user_repo: AsyncMock,
+    auth_headers: dict,
+    test_user: User,
+    test_link: Link,
+):
+    other_owner = test_link.model_copy(update={'user_id': 999})
+    mock_user_repo.get_by_username.return_value = test_user
+    mock_link_repo.get_by_alias.return_value = other_owner
+
+    resp = await client.put(
+        f'/links/{test_link.alias}',
+        json={'new_url': 'https://evil.com'},
+        headers=auth_headers,
+    )
+    assert resp.status_code == 403

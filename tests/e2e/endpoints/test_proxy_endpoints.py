@@ -49,3 +49,22 @@ async def test_redirect_not_found(
 
     resp = await client.get('/links/missing', follow_redirects=False)
     assert resp.status_code == 404
+
+
+async def test_redirect_skip_cache(
+    client: AsyncClient,
+    mock_redis: AsyncMock,
+    mock_link_repo: AsyncMock,
+    test_link: Link,
+):
+    mock_redis.get.return_value = 'https://cached.com'
+    mock_link_repo.get_by_filters.return_value = [test_link]
+
+    resp = await client.get(
+        f'/links/{test_link.alias}',
+        headers={'x-use-cache': 'false'},
+        follow_redirects=False,
+    )
+    assert resp.status_code == 302
+    assert resp.headers['location'] == test_link.url
+    mock_redis.get.assert_not_called()
